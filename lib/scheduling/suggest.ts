@@ -1,4 +1,4 @@
-import type { Config, Issue, Roster } from "../types";
+﻿import type { Config, Issue, Roster } from "../types";
 import { cellKey, daysInMonth, weekStart } from "./dates";
 import { validateRoster } from "./validate";
 
@@ -109,7 +109,7 @@ export function suggestFixes(roster: Roster, config: Config, month: string, issu
       const gapLabel = `${gapDate.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${gapDate.getUTCDate()} ${gapDate.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}`;
       const offLabel = `${offDate.toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" })} ${offDate.getUTCDate()} ${offDate.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}`;
       options.push({
-        description: `${employee.name} covers ${brand?.name ?? process.brandId} ${process.name} on ${gapLabel}; his off moves to ${offLabel}`,
+        description: `${employee.name} covers ${brand?.name ?? process.brandId} ${process.name} on ${gapLabel}; their off moves to ${offLabel}`,
         apply: best.clone,
       });
     }
@@ -126,3 +126,4 @@ export function suggestFixes(roster: Roster, config: Config, month: string, issu
   });
   return distinct.slice(0, 5);
 }
+
