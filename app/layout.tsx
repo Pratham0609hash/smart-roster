@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { AppShell } from "@/components/AppShell";
+import ThemeToggle from "@/components/ThemeToggle";
 import "./globals.css";
+import "./dark.css";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -11,8 +13,10 @@ const geistSans = localFont({
 
 export const metadata: Metadata = {
   title: "Smart Roster",
-  description: "Local staff roster with no backend",
+  description: "Smart roster planner for brands, processes and pods",
 };
+
+const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`;
 
 export default function RootLayout({
   children,
@@ -20,10 +24,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className={`${geistSans.variable} antialiased`}>
         <AppShell>{children}</AppShell>
+        <ThemeToggle />
       </body>
     </html>
   );
 }
+
