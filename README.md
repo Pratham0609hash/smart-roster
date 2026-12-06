@@ -39,7 +39,7 @@ There is no backend and no API keys. `.env.example` is empty on purpose. All dat
 3. Click Suggest fix on one of them. It proposes a named cover, and Apply re-checks the roster.
 4. Click Load demo scenario. This puts the Urban Nest owner on leave on 14 Dec and shows a new gap. Suggest fix again.
 5. Switch View to Employee and pick someone to see their calendar.
-6. Back in Setup, add a floater to Urban Nest / CS under Assignments, regenerate, and watch the warnings and errors for that brand disappear.
+6. Back in Setup, add a floater to Urban Nest / CS under Assignments, regenerate, and the single-point-of-failure warning and most of that brand's gaps go away. A few can remain, because the floater needs a weekly off too.
 
 ## Sample data
 
@@ -49,7 +49,7 @@ There is no backend and no API keys. `.env.example` is empty on purpose. All dat
 - The other 6 brands have 2 to 4 people. Some split processes between them (Candid Cotton, RiverRose), some share people across brands (Citrus Loom, Indigo Petals), and two have a shared process that needs two people on peak days (Aster & Oak with 3 people, Monsoon Harvest with 4). Monsoon Harvest is above the 2 to 3 the brief mentions, I kept it as a larger-team case.
 - A few employees work on two brands.
 - Urban Nest is the deliberate trouble case: one employee (Vihaan Reddy), a 365-day Customer Support process, and no backup.
-- Holidays are Christmas Day and one sample company holiday in December 2026. Approved leaves and comp-offs: 3 in the seed.
+- Holidays are Christmas Day and one sample company holiday in December 2026. Other months have none until you add them in Setup, Holidays. Approved leaves and comp-offs: 3 in the seed.
 
 ## How it is built
 
@@ -76,7 +76,7 @@ The pages and components (`app/`, `components/`) only call these functions and d
 - A weekly off means at least one non-working day in every full Monday to Sunday week inside the month. Partial weeks at the start and end of a month are not checked for this, but the 6-day limit below covers them.
 - Nobody works more than 6 days in a row. The day before the month starts is assumed to be a rest day.
 - An employee shows PH on a holiday only if none of their processes operate that day. If one of their processes runs on that holiday (a 365-day process, say), they are working.
-- If none of an employee's processes operate on a day (for example a Sunday for Monday to Saturday processes), that day is a weekly off.
+- If none of an employee's processes operate on a day (for example a Sunday for Monday to Saturday processes), that day is a weekly off. Most processes are Monday to Saturday, so this is why many people end up with Sunday off.
 - Approved leaves and comp-offs are locked cells that the generator never changes. Pending ones are ignored.
 - Single-assignee processes are Monday to Saturday in the sample data, because one person cannot be on a seven-day process and also get a weekly off. Urban Nest is the one exception, on purpose.
 - Floaters are the first choice for backup, and people from the same pod are the second choice.
@@ -109,7 +109,7 @@ Issue types the validator reports:
 | NO_WEEKLY_OFF | 0 |
 | TOO_MANY_CONSECUTIVE_DAYS | 0 |
 | SINGLE_POINT_OF_FAILURE | 1 (Urban Nest) |
-| PREFERENCE_VIOLATED | around 17 to 19 |
+| PREFERENCE_VIOLATED | 18 |
 
 The 4 errors are the gap I left in on purpose. The sole Urban Nest employee gets a weekly off, nobody else is assigned, so the process is uncovered on those days. The app reports it instead of hiding it.
 
@@ -123,7 +123,7 @@ I also found that I had mixed up weekday numbering between the engine (Monday = 
 
 ## Tools
 
-I used AI coding assistants for parts of the implementation, as the brief allows. The data model, the scheduling rules and the trade-offs below were my decisions, and I checked the engine against its output on the full sample data rather than relying on the tests alone.
+I used AI coding assistants for parts of the implementation, as the brief allows. The data model, the scheduling rules and the trade-offs below were my decisions, and I checked the engine against its output on the full sample data rather than relying on the tests alone. I'm happy to walk through any part of it.
 
 ## Tests
 
@@ -160,7 +160,7 @@ With no special code paths. Both are just assignments, and the validator counts 
 
 The day is flagged as a NO_COVERAGE error. The message names the brand, process, date and weekday and says who is not working and why, for example Vihaan Reddy on leave. The suggestions list floaters and same-pod employees who are free that day. Suggest fix then simulates each candidate against the whole month and returns ranked, named options, such as "Zoya Qureshi covers Urban Nest CS on that date and her off moves to another day that week". The cover is chosen so it creates no new weekly-off or consecutive-day problem. The manager applies one, and the roster is re-checked immediately.
 
-For the weekly-off case I made a deliberate trade-off: the lone employee still gets their weekly off, and the gap is flagged. Forcing someone to work seven days in a row to make the numbers look clean is worse than showing an honest gap. Urban Nest in the sample data is built to show this: four Sundays are reported as uncovered, and a floater cover clears them.
+For the weekly-off case I made a deliberate trade-off: the lone employee still gets their weekly off, and the gap is flagged. Forcing someone to work seven days in a row to make the numbers look clean is worse than showing an honest gap. Urban Nest in the sample data is built to show this: four Sundays are reported as uncovered, and Suggest fix offers a floater cover for each of them.
 
 ### 5. How does your system handle conflicting requirements or insufficient staffing?
 
@@ -181,3 +181,9 @@ The scheduling logic and the data model would mostly carry over. The infrastruct
 ### 8. If you had one more week, what would you improve first?
 
 The speed of Suggest fix, because it is the one place the app feels slow, and incremental validation is a contained change that the existing tests would protect. Next would be an approval flow (pod lead proposes, operations manager publishes) with a change log, then fairness across months, then re-planning only the affected week when a leave arrives. I would also widen the tests. I tested December 2026 thoroughly, but months that start on other weekdays, weeks with several holidays, and people on three or more brands deserve their own cases.
+
+
+
+
+
+
