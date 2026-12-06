@@ -205,7 +205,7 @@ export default function RosterPage() {
       </div>
 
       {editing && (
-        <div className="flex items-center gap-2 rounded border bg-yellow-50 p-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2 rounded border bg-yellow-50 p-2 text-sm">
           <span>
             {config.employees.find((e) => e.id === editing.empId)?.name} on {editing.date}:
           </span>
@@ -226,7 +226,7 @@ export default function RosterPage() {
           <table className="border-separate border-spacing-0 text-xs">
             <thead>
               <tr>
-                <th className="sticky left-0 top-0 z-30 min-w-[170px] border-b border-r bg-gray-100 px-2 py-1 text-left">Employee</th>
+                <th className="sticky left-0 top-0 z-30 min-w-[120px] md:min-w-[170px] border-b border-r bg-gray-100 px-2 py-1 text-left">Employee</th>
                 {days.map((d) => {
                   const wd = weekday(d);
                   return (
@@ -303,6 +303,8 @@ export default function RosterPage() {
     </div>
   );
 }
+
+
 
 
 

@@ -36,7 +36,7 @@ export default function ThemeToggle() {
   const base = 'px-3 py-1 text-xs';
   const on = 'bg-blue-600 text-white';
   return (
-    <div className="fixed bottom-4 left-4 z-50 flex overflow-hidden rounded border shadow" role="group" aria-label="Display mode">
+    <div className="fixed bottom-3 right-3 z-50 flex overflow-hidden rounded border shadow" role="group" aria-label="Display mode">
       <button className={base + ' ' + (mode === 'light' ? on : 'bg-white text-gray-700')} onClick={() => choose('light')}>
         Light
       </button>
@@ -46,3 +46,4 @@ export default function ThemeToggle() {
     </div>
   );
 }
+

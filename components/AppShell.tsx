@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
@@ -23,14 +23,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-neutral-500">Loading…</div>
+      <div className="flex min-h-screen items-center justify-center text-sm text-neutral-500">Loading...</div>
     );
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar />
-      <main className="min-w-0 flex-1 p-6 sm:p-8">{children}</main>
+      <main className="min-w-0 flex-1 p-2 sm:p-6 md:p-8">{children}</main>
     </div>
   );
 }
