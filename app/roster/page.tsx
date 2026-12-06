@@ -30,6 +30,8 @@ export default function RosterPage() {
   const [highlight, setHighlight] = useState<{ empId: string; date: string } | null>(null);
   const [leaveForm, setLeaveForm] = useState({ empId: '', from: '', to: '', type: 'LEAVE' as 'LEAVE' | 'COMPOFF' });
   const [message, setMessage] = useState('');
+  const [genSig, setGenSig] = useState<string | null>(null);
+  const sig = useMemo(() => JSON.stringify(config), [config]);
 
   const days = useMemo(() => daysInMonth(month), [month]);
   const hasRoster = useMemo(
@@ -88,6 +90,7 @@ export default function RosterPage() {
   function generate() {
     const locked: Roster = Object.fromEntries(Object.entries(roster).filter(([, c]) => c.locked));
     setRoster(generateRoster(config, month, locked).roster);
+    setGenSig(sig);
     setMessage('Roster generated.');
   }
 
@@ -174,6 +177,9 @@ export default function RosterPage() {
         <span className="rounded bg-amber-500 px-2 py-1 text-sm text-white">{warnings} warnings</span>
       </div>
       {message && <p className="rounded bg-blue-50 p-2 text-sm">{message}</p>}
+      {hasRoster && genSig !== null && genSig !== sig && (
+        <p className="rounded border border-amber-400 bg-amber-50 p-2 text-sm">Setup data changed since this roster was generated. Click Generate roster to refresh it. Your locked cells are kept.</p>
+      )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-medium">View:</span>
@@ -297,5 +303,6 @@ export default function RosterPage() {
     </div>
   );
 }
+
 
 
