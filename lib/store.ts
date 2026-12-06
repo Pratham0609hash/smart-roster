@@ -2,63 +2,40 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { generateRoster } from "@/lib/scheduling";
-import { sampleAssignments, sampleEmployees, sampleShifts } from "@/lib/sample";
-import type { Assignment, Employee, Shift } from "@/lib/types";
+import { seedConfig } from "@/lib/seed";
+import type { Config, Roster } from "@/lib/types";
 
-type EmployeeInput = Omit<Employee, "id">;
-type ShiftInput = Omit<Shift, "id">;
-
-type RosterState = {
-  employees: Employee[];
-  shifts: Shift[];
-  assignments: Assignment[];
-  addEmployee: (input: EmployeeInput) => void;
-  removeEmployee: (id: string) => void;
-  addShift: (input: ShiftInput) => void;
-  removeShift: (id: string) => void;
-  generate: () => void;
-  resetToSample: () => void;
+type RosterStore = {
+  config: Config;
+  roster: Roster;
+  month: string;
+  updateConfig: (fn: (config: Config) => Config) => void;
+  setRoster: (roster: Roster) => void;
+  setMonth: (month: string) => void;
+  reset: () => void;
 };
 
-export const useRosterStore = create<RosterState>()(
+export const useRosterStore = create<RosterStore>()(
   persist(
-    (set, get) => ({
-      employees: sampleEmployees,
-      shifts: sampleShifts,
-      assignments: sampleAssignments,
-      addEmployee: (input) =>
+    (set) => ({
+      config: seedConfig,
+      roster: {},
+      month: "2026-12",
+      updateConfig: (fn) =>
         set((state) => ({
-          employees: [...state.employees, { ...input, id: crypto.randomUUID() }],
+          config: fn(state.config),
         })),
-      removeEmployee: (id) =>
-        set((state) => ({
-          employees: state.employees.filter((employee) => employee.id !== id),
-          assignments: state.assignments.filter((assignment) => assignment.employeeId !== id),
-        })),
-      addShift: (input) =>
-        set((state) => ({
-          shifts: [...state.shifts, { ...input, id: crypto.randomUUID() }],
-        })),
-      removeShift: (id) =>
-        set((state) => ({
-          shifts: state.shifts.filter((shift) => shift.id !== id),
-          assignments: state.assignments.filter((assignment) => assignment.shiftId !== id),
-        })),
-      generate: () => {
-        const { employees, shifts } = get();
-        set({ assignments: generateRoster(employees, shifts) });
-      },
-      resetToSample: () =>
+      setRoster: (roster) => set({ roster }),
+      setMonth: (month) => set({ month }),
+      reset: () =>
         set({
-          employees: sampleEmployees,
-          shifts: sampleShifts,
-          assignments: sampleAssignments,
+          config: seedConfig,
+          roster: {},
+          month: "2026-12",
         }),
     }),
     {
-      name: "smart-roster",
-      skipHydration: true,
+      name: "smart-roster-v1",
       storage: createJSONStorage(() =>
         typeof window === "undefined"
           ? {
