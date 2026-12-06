@@ -61,6 +61,7 @@ export type RosterCell = {
   date: string;
   status: CellStatus;
   locked: boolean;
+  coverProcessId?: string;
 };
 
 export type Roster = Record<string, RosterCell>;

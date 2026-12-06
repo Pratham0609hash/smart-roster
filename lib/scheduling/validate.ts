@@ -34,8 +34,15 @@ export function validateRoster(roster: Roster, config: Config, month: string): I
     for (const date of days) {
       const required = requiredCoverage(process, date, holidays);
       if (required === 0) continue;
-      const notWorking = assignees.filter((id) => roster[cellKey(id, date)]?.status !== "WORK");
-      const workCount = assignees.length - notWorking.length;
+      const coveredIds = assignees.slice();
+      for (const employee of config.employees) {
+        const cell = roster[cellKey(employee.id, date)];
+        if (cell?.status === "WORK" && cell.coverProcessId === process.id && !coveredIds.includes(employee.id)) {
+          coveredIds.push(employee.id);
+        }
+      }
+      const notWorking = coveredIds.filter((id) => roster[cellKey(id, date)]?.status !== "WORK");
+      const workCount = coveredIds.filter((id) => roster[cellKey(id, date)]?.status === "WORK").length;
       if (workCount === 0) {
         const names = notWorking.length
           ? notWorking.map((id) => {
@@ -94,19 +101,20 @@ export function validateRoster(roster: Roster, config: Config, month: string): I
           suggestions: ["Move one unlocked WORK day in this week to WO."],
         });
       }
+    }
 
-      const preferred = employee.preferredOffDays ?? [];
-      if (preferred.length > 0) {
-        const preferredHonoured = week.some((date) => preferred.includes(weekday(date)) && roster[cellKey(employee.id, date)]?.status !== "WORK");
-        if (!preferredHonoured) {
-          issues.push({
-            id: `PREFERENCE_VIOLATED|${employee.id}|${weekStart(week[0])}`,
-            severity: "warning", code: "PREFERENCE_VIOLATED", employeeId: employee.id,
-            date: week[0],
-            message: `${employee.name}'s preferred weekday off was not honoured in the week starting ${week[0]}.`,
-            suggestions: ["When coverage permits, assign WO on a preferred weekday in this week."],
-          });
-        }
+    const preferred = employee.preferredOffDays ?? [];
+    if (preferred.length > 0 && weeks.length > 0) {
+      const missedWeeks = weeks.filter((week) =>
+        !week.some((date) => preferred.includes(weekday(date)) && roster[cellKey(employee.id, date)]?.status !== "WORK")
+      ).length;
+      if (missedWeeks > weeks.length / 2) {
+        issues.push({
+          id: `PREFERENCE_VIOLATED|${employee.id}`,
+          severity: "warning", code: "PREFERENCE_VIOLATED", employeeId: employee.id,
+          message: `${employee.name}'s preferred weekday off was not honoured in ${missedWeeks} of ${weeks.length} full weeks.`,
+          suggestions: ["When coverage permits, assign WO on a preferred weekday in missed full weeks."],
+        });
       }
     }
 

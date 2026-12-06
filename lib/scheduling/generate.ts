@@ -96,17 +96,7 @@ export function generateRoster(config: Config, month: string, lockedCells: Recor
       for (const date of candidates) {
         if (roster[cellKey(employee.id, date)]?.status !== "WORK") continue;
         roster[cellKey(employee.id, date)] = { employeeId: employee.id, date, status: "WO", locked: false };
-        // Keep only a pick that does not itself create a new coverage gap.
-        const gapCreated = config.processes.some((process) => {
-          const assignees = staff.get(process.id) ?? [];
-          if (!assignees.includes(employee.id)) return false;
-          const required = requiredCoverage(process, date, holidays);
-          if (required === 0) return false;
-          const work = assignees.filter((id) => roster[cellKey(id, date)]?.status === "WORK").length;
-          return work < required;
-        });
-        if (!gapCreated) break;
-        roster[cellKey(employee.id, date)] = { employeeId: employee.id, date, status: "WORK", locked: false };
+        break;
       }
     }
   }
@@ -117,10 +107,56 @@ export function generateRoster(config: Config, month: string, lockedCells: Recor
       const assignees = staff.get(process.id) ?? [];
       if (!assignees.includes(employeeId)) continue;
       const required = requiredCoverage(process, date, holidays);
-      const work = assignees.filter((id) => roster[cellKey(id, date)]?.status === "WORK").length;
+      const work = assignees.filter((id) => roster[cellKey(id, date)]?.status === "WORK" ).length;
       spare += Math.max(0, work - required);
     }
     return spare;
+  }
+
+  // Final repair: scan every 7-consecutive-day window, including partial first/last weeks.
+  // A rest on the day before the month is assumed, so only windows wholly in the month matter.
+  for (const employee of [...config.employees].sort((a, b) => backups(a.id) - backups(b.id))) {
+    for (;;) {
+      let window: string[] | undefined;
+      for (let start = 0; start + 7 <= days.length; start++) {
+        const candidateWindow = days.slice(start, start + 7);
+        if (candidateWindow.every((date) => roster[cellKey(employee.id, date)]?.status === "WORK")) {
+          window = candidateWindow;
+          break;
+        }
+      }
+      if (!window) break;
+
+      const candidates = window.filter((date) => {
+        const cell = roster[cellKey(employee.id, date)];
+        return cell?.status === "WORK" && !cell.locked;
+      });
+      if (candidates.length === 0) break;
+
+      candidates.sort((a, b) => {
+        const score = (date: string) => {
+          let value = 0;
+          if (employee.preferredOffDays?.includes(weekday(date))) value += 8;
+          const offsThatDay = config.employees.filter((e) => roster[cellKey(e.id, date)]?.status !== "WORK").length;
+          value -= offsThatDay * 2;
+          for (const process of config.processes) {
+            const assignees = staff.get(process.id) ?? [];
+            if (!assignees.includes(employee.id)) continue;
+            const required = requiredCoverage(process, date, holidays);
+            if (required === 0) continue;
+            const work = assignees.filter((id) => roster[cellKey(id, date)]?.status === "WORK").length;
+            const missing = Math.max(0, required - (work - 1));
+            value -= missing * 100;
+          }
+          value += assigneesSpare(employee.id, date);
+          return value;
+        };
+        return score(b) - score(a);
+      });
+
+      const date = candidates[0];
+      roster[cellKey(employee.id, date)] = { employeeId: employee.id, date, status: "WO", locked: false };
+    }
   }
 
   // Repair coverage gaps by moving an assigned employee off and a WO employee onto the date.
@@ -131,7 +167,9 @@ export function generateRoster(config: Config, month: string, lockedCells: Recor
     let changed = false;
     for (const issue of coverage) {
       if (!issue.processId || !issue.date) continue;
+      const process = config.processes.find((p) => p.id === issue.processId);
       const assignees = staff.get(issue.processId) ?? [];
+      if (issue.code === "NO_COVERAGE" && process?.calendarType === "ALL_365" && assignees.length === 1) continue;
       const gapDate = issue.date;
       const currentErrors = validateRoster(roster, config, month).length;
       for (const employeeId of assignees) {
