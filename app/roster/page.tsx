@@ -5,6 +5,7 @@ import { cellKey, daysInMonth, generateRoster, validateRoster, weekday } from '@
 import type { CellStatus, Issue, Roster } from '@/lib/types';
 import Heatmap from '@/components/Heatmap';
 import IssuesPanel from '@/components/IssuesPanel';
+import EmployeeCalendar from '@/components/EmployeeCalendar';
 
 const STATUSES: CellStatus[] = ['WORK', 'WO', 'PH', 'LEAVE', 'COMPOFF'];
 const LABEL: Record<CellStatus, string> = { WORK: 'W', WO: 'WO', PH: 'PH', LEAVE: 'L', COMPOFF: 'CO' };
@@ -15,7 +16,7 @@ const COLOR: Record<CellStatus, string> = {
   LEAVE: 'bg-orange-300 text-orange-900',
   COMPOFF: 'bg-purple-300 text-purple-900',
 };
-const WD = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 type View = 'company' | 'pod' | 'brand' | 'process' | 'employee';
 
 export default function RosterPage() {
@@ -211,6 +212,7 @@ export default function RosterPage() {
         </div>
       )}
 
+      {hasRoster && view === 'employee' && value && <EmployeeCalendar config={config} roster={roster} month={month} employeeId={value} />}
       {!hasRoster ? (
         <div className="rounded border border-dashed p-10 text-center text-gray-500">No roster yet, click Generate.</div>
       ) : (
@@ -222,7 +224,7 @@ export default function RosterPage() {
                 {days.map((d) => {
                   const wd = weekday(d);
                   return (
-                    <th key={d} className={`sticky top-0 z-20 min-w-[34px] border-b px-1 py-1 ${wd === 0 || wd === 6 ? 'bg-amber-100' : 'bg-gray-100'}`}>
+                    <th key={d} className={`sticky top-0 z-20 min-w-[34px] border-b px-1 py-1 ${wd === 5 || wd === 6 ? 'bg-amber-100' : 'bg-gray-100'}`}>
                       <div>{Number(d.slice(8))}</div>
                       <div className="font-normal text-gray-500">{WD[wd]}</div>
                     </th>
@@ -295,3 +297,5 @@ export default function RosterPage() {
     </div>
   );
 }
+
+

@@ -5,7 +5,7 @@ import type { CalendarType, Config, Employee, Process } from '@/lib/types';
 
 const TABS = ['Employees', 'Pods', 'Brands', 'Processes', 'Assignments', 'Holidays', 'Leaves'] as const;
 type Tab = (typeof TABS)[number];
-const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const CAL: CalendarType[] = ['ALL_365', 'ALL_EXCEPT_PH', 'MON_SAT_EXCEPT_PH'];
 const inp = 'rounded border px-2 py-1 text-sm';
 const th = 'border-b px-2 py-1 text-left font-semibold';
@@ -591,3 +591,4 @@ export default function SetupPage() {
     </div>
   );
 }
+
